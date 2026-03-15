@@ -1,52 +1,116 @@
-# Multi-Channel Phishing Detection Project
+# Multi-Channel Phishing Detection Web Application
 
-This project implements a multi-channel URL and Web detection model. This system tackles the identified research gaps in web security by fusing LLM/Transformer-based text features, CNN-based character features, and sequential (LSTM) JavaScript traces into a single model to detect phishing, malware, and benign sites.
+This project implements a complete web application for multi-channel URL and web detection. The system fuses AI model predictions with VirusTotal and Google Safe Browsing results to provide comprehensive threat analysis.
+
+## Features
+
+- **AI-Powered Analysis**: Multi-channel neural network (Transformer + CNN + LSTM)
+- **VirusTotal Integration**: Real-time malware scanning across 70+ engines
+- **Google Safe Browsing**: Advanced threat detection
+- **Professional UI**: Dark cybersecurity-themed interface
+- **Scan History**: Persistent storage of past analyses
+- **REST API**: FastAPI backend for programmatic access
 
 ## Project Structure
 
-1.  **`models/models.py`**: Contains the PyTorch neural network architectures:
-    *   `URLTransformerChannel`: Leverages `distilbert-base-uncased` to analyze URL tokens.
-    *   `CharCNNChannel`: Extracts hierarchical, character-level features from URLs to handle obfuscation.
-    *   `JSTraceLSTMChannel`: Uses a bidirectional LSTM to process execution traces of JavaScript code.
-    *   `MultiChannelFusionNetwork`: Fuses outputs from all channels and classifies the site.
-2.  **`data/dataset.py`**: The PyTorch `Dataset` class (`PhishingMultiModalDataset`) that loads multi-modal data and dynamically applies *adversarial augmentations* (e.g., URL percent-encoding injection) to improve model robustness.
-3.  **`train.py`**: The main script containing the PyTorch training and validation loop, utilizing Cross-Entropy loss for multi-class categorization. 
-4.  **`predict.py`**: A standalone inference tool class `PhishingDetector` capable of evaluating real-world URLs and JS snippets seamlessly.
+```
+phishing-detection/
+├── backend/
+│   ├── app.py                    # FastAPI main application
+│   ├── routes/
+│   │   ├── scan.py               # Scan endpoint
+│   │   └── history.py            # History management
+│   ├── services/
+│   │   ├── model_service.py      # PyTorch model inference
+│   │   ├── virustotal_service.py # VT API integration
+│   │   └── google_sb_service.py  # GSB API integration
+│   ├── utils/
+│   │   ├── url_utils.py          # URL processing
+│   │   └── fusion.py             # Result fusion logic
+│   └── requirements.txt          # Python dependencies
+├── frontend/
+│   ├── index.html                # Main web interface
+│   ├── css/
+│   │   └── style.css             # Styling
+│   └── js/
+│       ├── main.js               # UI logic
+│       ├── results.js            # Result rendering
+│       └── api.js                # API calls
+├── models/
+│   ├── models.py                 # Neural network architectures
+│   └── multi_channel_phishing.pth # Trained model weights
+├── data/
+│   └── dataset.py                # Data loading utilities
+├── .env                          # API keys
+├── scan_history.json             # Scan history (auto-generated)
+└── README.md
+```
 
-## Getting Started
+## Setup Instructions
 
-### Local Installation
-
-To begin training the model with your actual dataset (or testing inference), you will need to install the project dependencies.
+### 1. Install Backend Dependencies
 
 ```bash
+cd backend
 pip install -r requirements.txt
 ```
 
-> **Note:** The system defaults to running on the CPU (`cpu`) if `cuda` is unavailable, but it is highly recommended to have a PyTorch CUDA installation given the size of the HuggingFace Transformers models.
+### 2. Set Environment Variables
 
-After installing dependencies, you can start the training sanity check:
+Create a `.env` file in the root directory:
 
-```bash
-python train.py
+```
+GOOGLE_API_KEY=your_google_api_key
+VT_API_KEY=your_virustotal_api_key
 ```
 
-Once the model weights are generated (`models/multi_channel_phishing.pth`), you can test the prediction engine:
+### 3. Run the Application
+
+Option A (recommended):
 
 ```bash
-python predict.py
+python run_server.py
 ```
 
-### Docker Setup
+Option B (alternative):
 
-To run the application inside a Docker container:
-
-1. Build the Docker image:
 ```bash
-docker build -t phishing-detector .
+python -m uvicorn backend.app:app --reload --host 0.0.0.0 --port 8000
 ```
 
-2. Run the container:
+The application will be available at `http://localhost:8000`
+
+### 4. Access the Web Interface
+
+Open your browser and navigate to `http://localhost:8000/static/index.html`
+
+## API Usage
+
+### Scan URL
+```bash
+curl -X POST "http://localhost:8000/api/scan" \
+     -H "Content-Type: application/json" \
+     -d '{"url": "https://example.com", "js_trace": "optional js code"}'
+```
+
+### Get Scan History
+```bash
+curl "http://localhost:8000/api/history"
+```
+
+## Architecture
+
+The system uses a three-channel approach:
+
+1. **URL Transformer Channel**: DistilBERT processes URL tokens for semantic analysis
+2. **Character CNN Channel**: Convolutional network detects obfuscation patterns
+3. **JS Trace LSTM Channel**: Bidirectional LSTM analyzes JavaScript execution traces
+
+Results are fused with external threat intelligence from VirusTotal and Google Safe Browsing using weighted scoring.
+
+## Security Note
+
+This application integrates with external APIs that may have usage limits and require API keys. Ensure you comply with the terms of service for VirusTotal and Google Safe Browsing.
 ```bash
 docker run -it phishing-detector
 ```
